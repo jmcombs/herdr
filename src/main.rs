@@ -128,6 +128,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # accent = "#f5c2e7"
 # red = "#ff6188"
 # green = "#a6e3a1"
+# Text-selection highlight. Unset = auto-derived from the host terminal
+# background; set selection_bg (and optionally selection_fg) to override.
+# selection_bg = "#a9c1e2"
+# selection_fg = "#24292f"
 
 [terminal]
 # Executable used for new interactive panes.

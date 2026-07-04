@@ -46,6 +46,12 @@ pub struct CustomThemeColors {
     pub blue: Option<String>,
     pub teal: Option<String>,
     pub peach: Option<String>,
+    /// Text-selection highlight background. When unset, Herdr auto-derives the
+    /// selection color from the host terminal background.
+    pub selection_bg: Option<String>,
+    /// Text-selection highlight foreground. When unset, Herdr picks black or
+    /// white for contrast against the selection background.
+    pub selection_fg: Option<String>,
 }
 
 /// Parse a color string into a ratatui Color.

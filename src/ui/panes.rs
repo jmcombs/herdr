@@ -651,10 +651,15 @@ fn automatic_selection_style(
     host_theme: crate::terminal_theme::TerminalTheme,
 ) -> Style {
     let bg = automatic_selection_bg(p, host_theme);
-    Style::reset().fg(selection_fg_for_bg(bg, p)).bg(bg)
+    let fg = p.selection_fg.unwrap_or_else(|| selection_fg_for_bg(bg, p));
+    Style::reset().fg(fg).bg(bg)
 }
 
 fn automatic_selection_bg(p: &Palette, host_theme: crate::terminal_theme::TerminalTheme) -> Color {
+    // An explicit `[theme.custom] selection_bg` wins over the auto-derived color.
+    if let Some(bg) = p.selection_bg {
+        return bg;
+    }
     let Some(background) = host_theme.background.map(terminal_theme_to_rgb) else {
         return selection_palette_background(p);
     };
@@ -1288,5 +1293,53 @@ mod tests {
             panic!("selection background should resolve to rgb");
         };
         assert!(relative_luminance((r, g, b)) > relative_luminance((12, 14, 16)));
+    }
+
+    #[test]
+    fn selection_bg_override_wins_over_host_background() {
+        let mut palette = Palette::catppuccin_latte();
+        palette.selection_bg = Some(Color::Rgb(0x34, 0x65, 0xa4));
+
+        // Even with a reported host background (which would normally be mixed
+        // toward black/white), the explicit override must be returned verbatim.
+        let bg = automatic_selection_bg(
+            &palette,
+            crate::terminal_theme::TerminalTheme {
+                foreground: None,
+                background: Some(crate::terminal_theme::RgbColor {
+                    r: 239,
+                    g: 241,
+                    b: 245,
+                }),
+            },
+        );
+        assert_eq!(bg, Color::Rgb(0x34, 0x65, 0xa4));
+    }
+
+    #[test]
+    fn selection_fg_override_is_used_in_style() {
+        let mut palette = Palette::catppuccin_latte();
+        palette.selection_bg = Some(Color::Rgb(0x34, 0x65, 0xa4));
+        palette.selection_fg = Some(Color::Rgb(0xff, 0xff, 0xff));
+        let host_theme = crate::terminal_theme::TerminalTheme {
+            foreground: None,
+            background: None,
+        };
+        let style = automatic_selection_style(&palette, host_theme);
+        assert_eq!(style.bg, Some(Color::Rgb(0x34, 0x65, 0xa4)));
+        assert_eq!(style.fg, Some(Color::Rgb(0xff, 0xff, 0xff)));
+    }
+
+    #[test]
+    fn selection_override_flows_from_custom_theme_config() {
+        use crate::config::CustomThemeColors;
+        let custom = CustomThemeColors {
+            selection_bg: Some("#3465a4".to_string()),
+            selection_fg: Some("#ffffff".to_string()),
+            ..Default::default()
+        };
+        let palette = Palette::catppuccin_latte().with_overrides(&custom);
+        assert_eq!(palette.selection_bg, Some(Color::Rgb(0x34, 0x65, 0xa4)));
+        assert_eq!(palette.selection_fg, Some(Color::Rgb(0xff, 0xff, 0xff)));
     }
 }
